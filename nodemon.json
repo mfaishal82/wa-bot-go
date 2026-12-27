@@ -1,0 +1,6 @@
+{
+  "ignore": ["node_modules", ".git", ".wwebjs_auth", ".wwebjs_cache", "logs", "temp", "data/*", ".env", "*.log", ".DS_Store"],
+  "delay": 500,
+  "ext": "js",
+  "watch": ["app.js", "whatsappClient.js", "handlers", "services", "config"]
+}

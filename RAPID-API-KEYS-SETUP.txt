@@ -1,0 +1,107 @@
+========================================
+   RAPID API KEYS - AUTO ROTATION SETUP
+========================================
+
+📝 CARA SETUP MULTIPLE API KEYS
+--------------------------------
+
+1. Buka file .env Anda
+2. Tambahkan API keys dengan format berikut:
+
+   # RapidAPI Keys (auto-rotation saat rate limit)
+   rapid_api_key=307daa44a1mshd3f4790b7fe28bep139795jsn3fa0107316c4
+   rapid_api_key2=abc123def456ghi789jkl012mno345pqr678stu901vwx234yz5
+   rapid_api_key3=zzz999yyy888xxx777www666vvv555uuu444ttt333sss222rrr
+   rapid_api_key4=key_empat_anda_disini
+   # ...tambahkan sebanyak yang Anda mau
+
+3. Save dan restart bot
+
+🔄 CARA KERJA (STATELESS - NO PERSISTENT STATE)
+------------------------------------------------
+
+Setiap request SELALU dimulai dari key pertama:
+
+Request 1 (Instagram):
+  1. Coba rapid_api_key → kena 429
+  2. Coba rapid_api_key2 → SUCCESS ✅
+
+Request 2 (YouTube):
+  1. MULAI LAGI dari rapid_api_key → kena 429
+  2. Coba rapid_api_key2 → SUCCESS ✅
+
+Request 3 (Twitter):
+  1. MULAI LAGI dari rapid_api_key → kena 429
+  2. Coba rapid_api_key2 → SUCCESS ✅
+
+TIDAK ADA STATE YANG DISIMPAN!
+Setiap request independen dan selalu mulai dari awal.
+
+📊 MONITORING API KEYS
+----------------------
+
+Cek daftar API keys yang ter-load:
+
+   GET http://localhost:4000/api-keys/status
+
+Response contoh:
+{
+  "success": true,
+  "keys": [
+    { "name": "rapid_api_key", "index": 0 },
+    { "name": "rapid_api_key2", "index": 1 },
+    { "name": "rapid_api_key3", "index": 2 }
+  ],
+  "totalKeys": 3,
+  "note": "Rotation is stateless - always starts from first key on each request"
+}
+
+🧪 TEST API ROTATION
+--------------------
+
+Jalankan test script:
+
+   node test-api-rotation.js
+
+Output akan menunjukkan bahwa setiap request mulai dari key pertama.
+
+📌 CATATAN PENTING
+------------------
+
+- ✅ STATELESS: Setiap request mulai dari key pertama
+- ✅ Nama key HARUS: rapid_api_key, rapid_api_key2, rapid_api_key3, dst
+- ✅ Jangan skip nomor (misal: key, key2, key4) - HARUS berurutan
+- ✅ Minimal 1 key diperlukan (rapid_api_key)
+- ✅ Tidak ada limit maksimum jumlah keys
+- ✅ Key akan di-load saat bot startup
+- ✅ Restart bot jika menambah/mengubah keys
+
+📍 DAPATKAN API KEY
+-------------------
+
+1. Daftar di https://rapidapi.com/
+2. Subscribe ke API yang dibutuhkan:
+   - Social Media Video Downloader
+   - Instagram Downloader
+   - Twitter/X Downloader
+3. Copy API key dari dashboard
+4. Paste ke .env
+
+💡 TIPS
+-------
+
+- Gunakan akun RapidAPI berbeda untuk setiap key
+- Monitor usage di RapidAPI dashboard
+- Key pertama akan paling banyak dipakai (karena selalu dicoba dulu)
+- Jika key1 sering limit, pertimbangkan upgrade plan atau tambah key
+- Backup keys di tempat aman
+
+🎯 KENAPA STATELESS?
+--------------------
+
+1. Lebih fair - semua key digunakan secara proporsional
+2. Lebih predictable - behavior konsisten setiap request
+3. Lebih mudah debug - tidak perlu track state
+4. Reset otomatis - setiap request fresh start
+
+========================================

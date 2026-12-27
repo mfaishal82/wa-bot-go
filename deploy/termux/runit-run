@@ -1,0 +1,11 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Alternatif tanpa pm2/Node: termux-services (runit).
+# Simpan sebagai ~/.termux/service/wa-bot/run lalu: pkg install termux-services && sv-enable wa-bot
+exec 2>&1
+
+termux-wake-lock
+
+cd "$HOME/wa.me-bot" || exit 1
+mkdir -p logs
+
+exec ./bot

@@ -1,0 +1,61 @@
+services:
+  whatsapp-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wa-me-bot
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - TZ=Asia/Jakarta
+      # Add your environment variables here or use .env file
+      # - GEMINI_API_KEY=${GEMINI_API_KEY}
+      # - RAPIDAPI_KEY=${RAPIDAPI_KEY}
+      # - IMAGEKIT_PUBLIC_KEY=${IMAGEKIT_PUBLIC_KEY}
+      # - IMAGEKIT_PRIVATE_KEY=${IMAGEKIT_PRIVATE_KEY}
+      # - IMAGEKIT_URL_ENDPOINT=${IMAGEKIT_URL_ENDPOINT}
+      # - API_URL=${API_URL}
+    env_file:
+      - .env
+    volumes:
+      # Persistent storage for WhatsApp session
+      - ./data/.wwebjs_auth:/app/.wwebjs_auth
+      - ./data/.wwebjs_cache:/app/.wwebjs_cache
+      # Logs
+      - ./logs:/app/logs
+      # Data storage
+      - ./data:/app/data
+      # Temporary files
+      - ./temp:/app/temp
+    networks:
+      - bot-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 3G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  bot-network:
+    driver: bridge
+
+volumes:
+  wwebjs_auth:
+  wwebjs_cache:
+  bot_logs:
+  bot_data:
+  bot_temp:
