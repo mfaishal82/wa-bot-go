@@ -1,4 +1,4 @@
-# wa.me-bot
+# wa-bot-go
 
 ## Pengenalan
 Proyek ini adalah bot WhatsApp sederhana yang menggunakan `wwebjs.dev` untuk merespons pesan yang diterima. Bot dapat dengan mudah diinisialisasi dan dapat merespons pesan menggunakan berbagai layanan seperti AI, downloader video, dan lainnya.
@@ -35,7 +35,7 @@ Untuk development di local machine:
 1. Clone repository ini:
     ```bash
     git clone https://github.com/mfaishal82/wa-bot-go
-    cd wa.me-bot
+    cd wa-bot-go
     ```
 
 2. Install dependensi:
@@ -154,7 +154,7 @@ Notifikasi menggunakan jadwal dari API Aladhan dengan penyesuaian waktu sesuai K
 ## 📂 Struktur Proyek
 
 ```
-wa.me-bot/
+wa-bot-go/
 ├── handlers/          # Message handlers untuk setiap fitur
 ├── services/          # Background services (cron jobs)
 ├── routes/            # Express API routes
