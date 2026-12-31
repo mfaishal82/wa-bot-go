@@ -307,9 +307,16 @@ func (s *BotServer) startHTTPServer() {
 	if port == "" {
 		port = "4000"
 	}
+	// Default bind localhost saja: akses dari luar lewat Cloudflare Tunnel
+	// (yang forward ke localhost), bukan langsung dari jaringan lokal.
+	bind := os.Getenv("WA_API_BIND")
+	if bind == "" {
+		bind = "127.0.0.1"
+	}
+	mux := http.NewServeMux()
 
 	// GET / - parity dengan routes/healthRoutes.js
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
@@ -322,7 +329,7 @@ func (s *BotServer) startHTTPServer() {
 		})
 	})
 
-	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		accStatus := make(map[string]bool)
 		for id, inst := range s.accounts {
 			accStatus[id] = inst.Client.IsConnected()
@@ -338,7 +345,7 @@ func (s *BotServer) startHTTPServer() {
 		})
 	})
 
-	http.HandleFunc("/send-message", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/send-message", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -417,7 +424,7 @@ func (s *BotServer) startHTTPServer() {
 
 	// GET /get-groups - parity dengan routes/messageRoutes.js
 	// ?accountId=bot1 memilih akun tertentu; tanpa itu dipakai akun terhubung pertama.
-	http.HandleFunc("/get-groups", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/get-groups", func(w http.ResponseWriter, r *http.Request) {
 		sender := s.anyClient()
 		if wanted := strings.TrimSpace(r.URL.Query().Get("accountId")); wanted != "" {
 			if inst, ok := s.accounts[wanted]; ok {
@@ -452,7 +459,7 @@ func (s *BotServer) startHTTPServer() {
 	})
 
 	// GET|POST /test-prayer-notification - parity dengan routes/prayerRoutes.js
-	http.HandleFunc("/test-prayer-notification", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/test-prayer-notification", func(w http.ResponseWriter, r *http.Request) {
 		valid := []string{"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"}
 
 		prayerName := ""
@@ -508,7 +515,7 @@ func (s *BotServer) startHTTPServer() {
 	})
 
 	// GET /api-keys/status - hanya nama variabel, bukan nilai key
-	http.HandleFunc("/api-keys/status", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api-keys/status", func(w http.ResponseWriter, r *http.Request) {
 		names := rapidapi.NewKeyManager().Names()
 		keys := make([]map[string]interface{}, 0, len(names))
 		for i, n := range names {
@@ -524,8 +531,16 @@ func (s *BotServer) startHTTPServer() {
 		})
 	})
 
-	fmt.Printf("🚀 HTTP Server listening on port %s\n", port)
-	if err := http.ListenAndServe(":"+port, nil); err != nil {
+	if os.Getenv("WA_API_KEY") == "" {
+		log.Printf("⚠️ WA_API_KEY belum di-set: HTTP API menolak semua request (503) sampai key dikonfigurasi")
+	}
+	server := &http.Server{
+		Addr:              bind + ":" + port,
+		Handler:           newIPRateLimiter(60, time.Minute).middleware(apiKeyAuth(mux)),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	fmt.Printf("🚀 HTTP Server listening on %s:%s (API key auth)\n", bind, port)
+	if err := server.ListenAndServe(); err != nil {
 		log.Printf("HTTP Server error: %v", err)
 	}
 }
